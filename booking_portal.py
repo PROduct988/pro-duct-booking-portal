@@ -82,13 +82,22 @@ st.info(
 supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
 anon_key = os.environ.get("SUPABASE_ANON_KEY", "")
 
+try:
+    supabase_url = str(
+        st.secrets.get("SUPABASE_URL", supabase_url)
+    ).rstrip("/")
+    anon_key = str(
+        st.secrets.get("SUPABASE_ANON_KEY", anon_key)
+    )
+except Exception:
+    pass
+
 if not supabase_url or not anon_key:
     st.error(
         "Online booking setup is incomplete. "
         "Please call 405-850-5952."
     )
     st.stop()
-
 
 with st.form("public_booking_request"):
 
