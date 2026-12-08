@@ -22,36 +22,81 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-  .stApp { background: #f4f7fb; }
+  .stApp {
+      background: #f4f7fb;
+      color: #172536;
+      color-scheme: light;
+  }
   .block-container {
       max-width: 760px;
-      padding-top: 2rem;
+      padding-top: 1.25rem;
       padding-bottom: 3rem;
+      padding-left: 1rem;
+      padding-right: 1rem;
   }
   .brand {
       background: linear-gradient(120deg,#102b49,#24577e);
       color: white;
-      padding: 1.5rem 1.6rem;
+      padding: 1.35rem 1.25rem;
       border-radius: 16px;
       margin-bottom: 1.2rem;
   }
   .brand h1 {
-      color: white;
-      font-size: 1.75rem;
+      color: white !important;
+      font-size: 1.65rem;
       margin: 0 0 .35rem 0;
   }
-  .brand p { color: #e7eef5; margin: 0; }
+  .brand p { color: #e7eef5 !important; margin: 0; }
   .gold { color: #e7b94f; font-weight: 700; }
+  /* High-contrast fields for phones and desktop */
+  div[data-baseweb="input"] input,
+  div[data-baseweb="textarea"] textarea,
+  div[data-baseweb="select"] > div,
+  div[data-baseweb="datepicker"] input,
+  .stDateInput input,
+  .stTextInput input,
+  .stTextArea textarea {
+      background-color: #ffffff !important;
+      color: #172536 !important;
+      -webkit-text-fill-color: #172536 !important;
+      border-color: #9aaabd !important;
+      opacity: 1 !important;
+  }
+  div[data-baseweb="select"] span,
+  div[data-baseweb="select"] input {
+      color: #172536 !important;
+      -webkit-text-fill-color: #172536 !important;
+  }
+  input::placeholder, textarea::placeholder {
+      color: #64748b !important;
+      -webkit-text-fill-color: #64748b !important;
+      opacity: 1 !important;
+  }
+  label, .stMarkdown, .stCaption {
+      color: #172536;
+  }
   div.stButton > button[kind="primary"],
   div.stFormSubmitButton > button[kind="primary"] {
       background: #173d61;
       border-color: #173d61;
+      color: #ffffff !important;
+      min-height: 3rem;
+      font-weight: 700;
   }
   .foot {
       text-align: center;
       color: #526273;
       font-size: .9rem;
       padding-top: 1rem;
+  }
+  @media (max-width: 640px) {
+      .block-container {
+          padding-top: .75rem;
+          padding-left: .8rem;
+          padding-right: .8rem;
+      }
+      .brand { padding: 1.1rem 1rem; }
+      .brand h1 { font-size: 1.35rem; }
   }
 </style>
 <div class="brand">
@@ -82,6 +127,7 @@ st.info(
 supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
 anon_key = os.environ.get("SUPABASE_ANON_KEY", "")
 
+# Streamlit Community Cloud credentials are supplied through App Secrets.
 try:
     supabase_url = str(
         st.secrets.get("SUPABASE_URL", supabase_url)
@@ -90,6 +136,7 @@ try:
         st.secrets.get("SUPABASE_ANON_KEY", anon_key)
     )
 except Exception:
+    # Local .env credentials continue to work when cloud secrets are absent.
     pass
 
 if not supabase_url or not anon_key:
@@ -98,6 +145,7 @@ if not supabase_url or not anon_key:
         "Please call 405-850-5952."
     )
     st.stop()
+
 
 with st.form("public_booking_request"):
 
@@ -159,17 +207,49 @@ with st.form("public_booking_request"):
         time_options,
     )
 
-    st.subheader("Service details")
+    st.subheader("Home details")
 
-    service = st.selectbox(
-        "What service do you need?",
-        [
-            "Standard Cleaning",
-            "Deep Clean",
-            "Commercial service",
-            "Not sure — please advise",
-        ],
+    stories = st.selectbox(
+        "How many stories is your house?",
+        ["1", "2"],
     )
+
+    vent_exit = st.selectbox(
+        "Does your dryer vent exit through the wall or roof?",
+        ["Wall", "Roof"],
+    )
+
+    st.subheader("Service")
+
+    st.markdown("**Complete Duct Cleaning**")
+    st.markdown(
+        "- Before and after air flow measurement\\n"
+        "- Video inspection, if needed*\\n"
+        "- Full-Line Rotary Brush & Vacuum"
+    )
+    service = "Complete Duct Cleaning"
+
+    st.subheader("Appointment type")
+
+    pm_col, pm_name_col = st.columns([1, 2])
+    with pm_col:
+        property_management = st.checkbox("Property Management")
+    with pm_name_col:
+        property_name = st.text_input(
+            "Property/Company Name",
+            max_chars=150,
+            placeholder="Enter property or company name",
+        )
+
+    hoa_col, hoa_name_col = st.columns([1, 2])
+    with hoa_col:
+        hoa_service_plan = st.checkbox("HOA Service Plan")
+    with hoa_name_col:
+        hoa_name = st.text_input(
+            "HOA Name",
+            max_chars=150,
+            placeholder="Enter HOA name",
+        )
 
     notes = st.text_area(
         "Additional details (optional)",
@@ -181,6 +261,7 @@ with st.form("public_booking_request"):
     )
 
     st.caption(
+        "*Video inspection performed when needed. "
         "Online requests are currently for Monday–Thursday. "
         "If you need a different day, call 405-850-5952."
     )
@@ -219,6 +300,14 @@ if submitted:
             "or leave the email field blank."
         )
 
+    elif property_management and not property_name.strip():
+
+        st.error("Please enter the Property/Company Name.")
+
+    elif hoa_service_plan and not hoa_name.strip():
+
+        st.error("Please enter the HOA Name.")
+
     elif requested_date < date.today():
 
         st.error("Please choose today or a future date.")
@@ -232,6 +321,18 @@ if submitted:
 
     else:
 
+        detail_lines = [
+            f"Number of stories: {stories}",
+            f"Dryer vent exits through: {vent_exit}",
+            f"Appointment type - Property Management: {'Yes' if property_management else 'No'}",
+            f"Property/Company Name: {property_name.strip() if property_management else 'Not provided'}",
+            f"Appointment type - HOA Service Plan: {'Yes' if hoa_service_plan else 'No'}",
+            f"HOA Name: {hoa_name.strip() if hoa_service_plan else 'Not provided'}",
+        ]
+        if notes.strip():
+            detail_lines.append(f"Additional details: {notes.strip()}")
+        combined_notes = "\\n".join(detail_lines)
+
         payload = {
             "customer_name": name.strip(),
             "phone": phone.strip(),
@@ -242,7 +343,7 @@ if submitted:
             "requested_start": requested_start,
             "duration_minutes": 60,
             "service_type": service,
-            "customer_notes": notes.strip() or None,
+            "customer_notes": combined_notes,
             "status": "Pending",
             "quoted_amount": 0,
         }
