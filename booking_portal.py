@@ -73,7 +73,22 @@ st.markdown("""
       opacity: 1 !important;
   }
   label, .stMarkdown, .stCaption {
-      color: #172536;
+      color: #172536 !important;
+  }
+  [data-testid="stWidgetLabel"] p,
+  [data-testid="stWidgetLabel"] label,
+  .stTextInput label,
+  .stDateInput label,
+  .stSelectbox label,
+  .stTextArea label,
+  .stCheckbox label {
+      color: #102b49 !important;
+      font-size: 1rem !important;
+      font-weight: 750 !important;
+      opacity: 1 !important;
+  }
+  [data-testid="stWidgetLabel"] {
+      opacity: 1 !important;
   }
   div.stButton > button[kind="primary"],
   div.stFormSubmitButton > button[kind="primary"] {
@@ -139,6 +154,38 @@ except Exception:
     # Local .env credentials continue to work when cloud secrets are absent.
     pass
 
+@st.cache_data(ttl=86400, show_spinner=False)
+def lookup_neighborhood(service_address: str) -> str:
+    """Look up a named neighborhood/suburb; return a safe fallback if absent."""
+    try:
+        result = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={
+                "q": service_address,
+                "format": "jsonv2",
+                "addressdetails": 1,
+                "limit": 1,
+                "countrycodes": "us",
+            },
+            headers={
+                "User-Agent": "ProfessionalDryerDuctCleaningBooking/1.0 (prodryerductcleaning@yahoo.com)"
+            },
+            timeout=8,
+        )
+        result.raise_for_status()
+        matches = result.json()
+        if not matches:
+            return "Not found"
+        parts = matches[0].get("address", {})
+        for key in ("neighbourhood", "suburb", "quarter", "city_district", "borough"):
+            value = parts.get(key)
+            if value:
+                return str(value).strip()
+        return "Not found"
+    except Exception:
+        return "Not found"
+
+
 if not supabase_url or not anon_key:
     st.error(
         "Online booking setup is incomplete. "
@@ -153,15 +200,13 @@ with st.form("public_booking_request"):
 
     name = st.text_input("Full name *", max_chars=120)
 
-    c1, c2 = st.columns(2)
-
-    phone = c1.text_input(
+    phone = st.text_input(
         "Phone number *",
         max_chars=30,
         placeholder="405-555-0123",
     )
 
-    email = c2.text_input(
+    email = st.text_input(
         "Email address",
         max_chars=254,
         placeholder="you@example.com",
@@ -202,10 +247,16 @@ with st.form("public_booking_request"):
             for h in range(9, 16)
         ]
 
-    requested_start = st.selectbox(
+    time_labels = [
+        f"{(int(t[:2]) % 12) or 12}:{t[3:]} {'AM' if int(t[:2]) < 12 else 'PM'}"
+        for t in time_options
+    ]
+    selected_time_label = st.selectbox(
         "Preferred start time *",
-        time_options,
+        time_labels,
     )
+    # Keep the database/scheduling value in 24-hour HH:MM format.
+    requested_start = time_options[time_labels.index(selected_time_label)]
 
     st.subheader("Home details")
 
@@ -223,9 +274,9 @@ with st.form("public_booking_request"):
 
     st.markdown("**Complete Duct Cleaning**")
     st.markdown(
-        "- Before and after air flow measurement\\n"
-        "- Video inspection, if needed*\\n"
-        "- Full-Line Rotary Brush & Vacuum"
+        "- Full-Line Rotary Brush & Vacuum\n"
+        "- Before and after air flow measurement\n"
+        "- Video inspection, if needed*"
     )
     service = "Complete Duct Cleaning"
 
@@ -261,6 +312,8 @@ with st.form("public_booking_request"):
     )
 
     st.caption(
+        "We use the service address to look for a neighborhood name through OpenStreetMap. "
+        "If the map data does not identify one, it will show as Not found. "
         "*Video inspection performed when needed. "
         "Online requests are currently for Monday–Thursday. "
         "If you need a different day, call 405-850-5952."
@@ -329,9 +382,11 @@ if submitted:
             f"Appointment type - HOA Service Plan: {'Yes' if hoa_service_plan else 'No'}",
             f"HOA Name: {hoa_name.strip() if hoa_service_plan else 'Not provided'}",
         ]
+        neighborhood = lookup_neighborhood(address.strip())
+        detail_lines.append(f"Neighborhood lookup: {neighborhood}")
         if notes.strip():
             detail_lines.append(f"Additional details: {notes.strip()}")
-        combined_notes = "\\n".join(detail_lines)
+        combined_notes = "\n".join(detail_lines)
 
         payload = {
             "customer_name": name.strip(),
