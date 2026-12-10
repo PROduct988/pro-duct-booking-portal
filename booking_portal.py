@@ -236,10 +236,12 @@ with st.form("public_booking_request"):
     )
 
     if territory == "Central":
+        # Central territory appointment start times: 2:00 PM through 4:30 PM.
         time_options = [
             f"{h:02d}:{m:02d}"
-            for h in range(14, 21)
+            for h in range(14, 17)
             for m in (0, 30)
+            if (h, m) <= (16, 30)
         ]
     else:
         time_options = [
@@ -266,7 +268,7 @@ with st.form("public_booking_request"):
     )
 
     vent_exit = st.selectbox(
-        "Does your dryer vent exit through the wall or roof?",
+        "Does your dryer vent exit through the wall or roof? leave blank if you ae not sure.",
         ["Wall", "Roof"],
     )
 
@@ -274,8 +276,8 @@ with st.form("public_booking_request"):
 
     st.markdown("**Complete Duct Cleaning**")
     st.markdown(
-        "- Full-Line Rotary Brush & Vacuum\n"
-        "- Before and after air flow measurement\n"
+        "- Full-Line Rotary Brush & Vacuum"
+        "- Before and after air flow measurement"
         "- Video inspection, if needed*"
     )
     service = "Complete Duct Cleaning"
@@ -421,7 +423,7 @@ if submitted:
 
             st.success(
                 "Your appointment request was received! "
-                "We'll review your preferred date and contact you. "
+                "We'll review your preferred date and email you. "
                 "This is not yet a confirmed appointment."
             )
 
