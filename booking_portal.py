@@ -129,7 +129,7 @@ st.title("Request an Appointment")
 
 st.write(
     "Tell us a little about your dryer vent cleaning needs. "
-    "We'll review your preferred date and contact you to confirm availability."
+    "We'll review your preferred date and email you to confirm availability."
 )
 
 st.info(
@@ -268,7 +268,7 @@ with st.form("public_booking_request"):
     )
 
     vent_exit = st.selectbox(
-        "Does your dryer vent exit through the wall or roof? leave blank if you ae not sure.",
+        "Does your dryer vent exit through the wall or roof? ",
         ["Wall", "Roof"],
     )
 
