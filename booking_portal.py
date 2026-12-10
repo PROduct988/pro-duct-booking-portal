@@ -129,7 +129,7 @@ st.title("Request an Appointment")
 
 st.write(
     "Tell us a little about your dryer vent cleaning needs. "
-    "We'll review your preferred date and email you to confirm availability."
+    "We'll review your preferred date and contact you to confirm availability."
 )
 
 st.info(
@@ -236,12 +236,10 @@ with st.form("public_booking_request"):
     )
 
     if territory == "Central":
-        # Central territory appointment start times: 2:00 PM through 4:30 PM.
         time_options = [
             f"{h:02d}:{m:02d}"
-            for h in range(14, 17)
+            for h in range(14, 21)
             for m in (0, 30)
-            if (h, m) <= (16, 30)
         ]
     else:
         time_options = [
@@ -268,7 +266,7 @@ with st.form("public_booking_request"):
     )
 
     vent_exit = st.selectbox(
-        "Does your dryer vent exit through the wall or roof? ",
+        "Does your dryer vent exit through the wall or roof?",
         ["Wall", "Roof"],
     )
 
@@ -276,13 +274,15 @@ with st.form("public_booking_request"):
 
     st.markdown("**Complete Duct Cleaning**")
     st.markdown(
-        "- Full-Line Rotary Brush & Vacuum"
-        "- Before and after air flow measurement"
+        "- Full-Line Rotary Brush & Vacuum\n"
+        "- Before and after air flow measurement\n"
         "- Video inspection, if needed*"
     )
     service = "Complete Duct Cleaning"
 
     st.subheader("Appointment type")
+
+    single_residence = st.checkbox("Single residence")
 
     pm_col, pm_name_col = st.columns([1, 2])
     with pm_col:
@@ -377,6 +377,7 @@ if submitted:
     else:
 
         detail_lines = [
+            f"Appointment type - Single residence: {'Yes' if single_residence else 'No'}",
             f"Number of stories: {stories}",
             f"Dryer vent exits through: {vent_exit}",
             f"Appointment type - Property Management: {'Yes' if property_management else 'No'}",
@@ -423,7 +424,7 @@ if submitted:
 
             st.success(
                 "Your appointment request was received! "
-                "We'll review your preferred date and email you. "
+                "We'll review your preferred date and contact you. "
                 "This is not yet a confirmed appointment."
             )
 
